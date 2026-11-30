@@ -12,8 +12,7 @@ export function createApp() {
   app.use(cookieParser());
 
   app.use("/api", healthRouter);
-
-  // Mount auth/folders/files routers here in Phases 2 and 3.
+  // Auth router mounted in Phase 2, folders/files in Phase 3.
 
   app.use(notFoundHandler);
   app.use(errorHandler);

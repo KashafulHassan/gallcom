@@ -32,7 +32,6 @@ export const errorHandler = (err, req, res, _next) => {
     });
   }
 
-  // Unknown errors: log full detail server-side, return generic message.
   console.error("Unhandled error:", err);
   res.status(500).json({
     error: { code: "INTERNAL", message: "An unexpected error occurred" },
