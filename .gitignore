@@ -10,3 +10,4 @@ cookies.txt
 *.log
 .DS_Store
 .vercel
+/generated/prisma
