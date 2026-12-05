@@ -15,20 +15,34 @@ async function getOwnedFolder(id, userId) {
   return folder;
 }
 
-// Collect a folder and all descendant ids, then delete files + folders.
+// Collect a folder and all descendant ids.
 async function deleteFolderTree(folderId, userId) {
   const folders = await prisma.folder.findMany({
-    where: { userId, OR: [{ id: folderId }, { parent: { path: { some: {} } } }] },
-    select: { id: true },
+    where: { userId },
+    select: { id: true, parentId: true },
   });
-  return folders.map((f) => f.id);
+
+  const queue = [folderId];
+  const ids = new Set(queue);
+
+  for (const currentId of queue) {
+    for (const f of folders) {
+      if (f.parentId === currentId && !ids.has(f.id)) {
+        ids.add(f.id);
+        queue.push(f.id);
+      }
+    }
+  }
+
+  return [...ids];
 }
 
 router.get("/folders", async (req, res, next) => {
   try {
-    const parentId = req.query.parentId === "root" || req.query.parentId === undefined
-      ? null
-      : req.query.parentId;
+    const parentId =
+      req.query.parentId === "root" || req.query.parentId === undefined
+        ? null
+        : req.query.parentId;
     if (parentId !== null) await getOwnedFolder(parentId, req.userId);
 
     const folders = await prisma.folder.findMany({
@@ -49,7 +63,9 @@ router.post("/folders", async (req, res, next) => {
     const duplicate = await prisma.folder.findFirst({
       where: { userId: req.userId, parentId: data.parentId ?? null, name: data.name },
     });
-    if (duplicate) throw new AppError(409, "CONFLICT", "A folder with this name already exists here");
+    if (duplicate) {
+      throw new AppError(409, "CONFLICT", "A folder with this name already exists here");
+    }
 
     const folder = await prisma.folder.create({
       data: { name: data.name, userId: req.userId, parentId: data.parentId ?? null },
@@ -81,7 +97,9 @@ router.patch("/folders/:id", async (req, res, next) => {
           id: { not: folder.id },
         },
       });
-      if (duplicate) throw new AppError(409, "CONFLICT", "A folder with this name already exists here");
+      if (duplicate) {
+        throw new AppError(409, "CONFLICT", "A folder with this name already exists here");
+      }
     }
 
     const updated = await prisma.folder.update({

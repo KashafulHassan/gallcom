@@ -4,7 +4,6 @@ import cookieParser from "cookie-parser";
 import { notFoundHandler, errorHandler } from "./middleware/errors.js";
 import healthRouter from "./routes/health.js";
 import authRouter from "./routes/auth.js";
-import authRouter from "./routes/auth.js";
 import foldersRouter from "./routes/folders.js";
 import filesRouter from "./routes/files.js";
 
